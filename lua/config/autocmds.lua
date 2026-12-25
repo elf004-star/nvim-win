@@ -26,3 +26,18 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.opt_local.spell = false
   end,
 })
+
+-- SSH 下复制时，经 OSC 52 把内容同步到本地终端的剪贴板
+-- 只接管复制方向；粘贴本地内容请用终端自身的粘贴（Ctrl+Shift+V），避免读剪贴板时等待终端响应
+if vim.env.SSH_CONNECTION or vim.env.SSH_TTY then
+  vim.api.nvim_create_autocmd("TextYankPost", {
+    group = vim.api.nvim_create_augroup("ssh_osc52_yank", { clear = true }),
+    callback = function()
+      local lines = vim.deepcopy(vim.v.event.regcontents)
+      if vim.v.event.regtype == "V" then
+        table.insert(lines, "") -- 整行复制时补上末尾换行
+      end
+      require("vim.ui.clipboard.osc52").copy("+")(lines)
+    end,
+  })
+end
